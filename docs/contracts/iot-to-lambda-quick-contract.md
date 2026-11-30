@@ -75,5 +75,6 @@ AWS IoT의 연결/해제 lifecycle 이벤트는 장치가 별도로 만들지 �
 
 - 토픽은 `aesentinel/{clientId}/tension`이고 메시지는 [`tension-frame.v1`](../../packages/contracts/schemas/iot/tension-frame.v1.json)입니다. IoT Rule은 `ae-sentinel-app-ingest-tension`을 호출합니다.
 - 아두이노 1대가 로드셀 2개를 보내므로 게이트웨이가 `channels[].lineId`로 계류삭을 지정합니다. 이 항목은 3절의 "payload에 `lineId`를 넣지 않는다" 규칙의 예외입니다.
+- 웹에서 저장한 센서-계류삭 연결(`/v1/settings/tension-binding`)이 있으면 Lambda는 `channels[].lineId` 대신 그 연결을 사용합니다.
 - 값은 영점 대비 ADC count 변화량이고 AI 추론, 이벤트, 알림을 실행하지 않습니다.
 - 운영 절차와 화면 표시 규칙은 [장력센서 2채널 실시간 연동 가이드](../operations/tension-sensor-live-guide.md)가 기준입니다.

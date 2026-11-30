@@ -87,6 +87,13 @@ fan-out 한다.
 - https://docs.aws.amazon.com/sns/latest/dg/sns-mobile-phone-number-as-subscriber.html
 - https://docs.aws.amazon.com/sns/latest/dg/channels-sms-best-practices.html
 
+### 3.0 경보 이메일 수신자 (웹 설정)
+
+- 경보 이메일은 SNS 토픽 `ae-sentinel-app-alerts`의 이메일 구독자에게 발송됩니다. 관리 메뉴 "이메일 수신자"(`/email-recipients`)에서 구독을 조회, 추가, 삭제합니다.
+- API는 `GET/POST /v1/email-recipients`, `DELETE /v1/email-recipients/{subscriptionId}`입니다. REST Lambda에 `sns:ListSubscriptionsByTopic`, `sns:Subscribe`, `sns:Unsubscribe` 권한이 있습니다.
+- 추가하면 SNS가 확인 메일을 보냅니다. 수신자가 확인 링크를 누르기 전에는 "확인 대기"이며 삭제할 수 없고, 3일 뒤 자동 만료됩니다.
+- SAM 파라미터 `AlertEmail`로 만든 구독도 목록에 나타납니다. 웹에서 삭제한 뒤 SAM을 다시 배포해도 CloudFormation은 이 구독을 다시 만들지 않습니다.
+
 ### 3.1 현재 구현
 
 - `GET/POST /v1/sms-recipients`
