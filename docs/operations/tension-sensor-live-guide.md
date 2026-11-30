@@ -85,7 +85,7 @@ python publish_tension.py --port COM3 --transport usb --s1-line TENSION-S1 --s2-
 - 환경 설정 탭(`/settings`)의 "복합센서 역치 실시간 설정"에서 센서 1, 2의 켜짐 기준과 해제 기준을 변경할 수 있습니다(2026-11-30 관제 화면에서 이동). 로그인한 사용자만 사용할 수 있습니다.
 - 경로는 `PUT /v1/settings/tension-thresholds` → IoT 토픽 `aesentinel/factorypulse_gateway_01/tension/config/set` → USB 게이트웨이 → 아두이노 `TH1`, `TH2`입니다. 아두이노가 보낸 새 프레임에서 기준값이 바뀐 것을 확인해야 적용 완료로 표시됩니다.
 - HC-06은 송신 전용이므로 원격 설정은 USB 연결 게이트웨이(`--remote-thresholds`)에서만 동작합니다. 게이트웨이는 Edge-IoT main의 `publish_tension.py --remote-thresholds`이고, 실행 방법과 검증 기록은 [발표 중 장력센서 역치 설정](tension-threshold-controls.md)이 기준입니다.
-- 화면 모듈은 팀원 번들 `frontend/tension-controls/`를 부착 위치만 바꿔 다시 빌드한 `frontend/public/assets/tension-controls-v2.js`(SHA256 `87eea0a9…`)입니다. React 컴포넌트 통합은 후속 작업입니다.
+- 화면 모듈은 팀원 번들 `frontend/tension-controls/`를 부착 위치만 바꿔 다시 빌드한 `frontend/public/assets/tension-controls-v3.js`(SHA256 `8f6625bd…`)입니다. React 컴포넌트 통합은 후속 작업입니다.
 
 ## 경고 발송
 
@@ -104,7 +104,7 @@ python publish_tension.py --port COM3 --transport usb --s1-line TENSION-S1 --s2-
 | 1 | 영점 설정 중 | 회색 | 없음 |
 | 2 | 경보 비활성 | 회색 | 없음 |
 | 3 | 감시 중 | 초록 | 없음 |
-| 4 | 장력 경고 | 빨강, 깜빡임, 태그 고정 표시, 볼라드에 기준 반경 30 m 표시, 반경 안 작업자 대피 | 빨강 경고 배너 |
+| 4 | 복합센서 경고 | 빨강, 깜빡임, 태그 고정 표시, 볼라드에 기준 반경 30 m 표시, 반경 안 작업자 대피 | 빨강 경고 배너 |
 | 5 | 센서 오류 | 주황 | 주황 테두리 배너 |
 | 6 | 경광등 테스트 | 주황 | 없음 |
 | `link=LOST` | 수신 끊김 | 회색, 값 "—" | 주황 테두리 배너 |
@@ -116,6 +116,7 @@ python publish_tension.py --port COM3 --transport usb --s1-line TENSION-S1 --s2-
 - 장력 경고의 위험 반경 30 m는 ADC count로 계산한 값이 아닌 표시용 기준값입니다(AI 스냅백 반경 기본값과 같음). 배너와 장력 패널에 표시용임을 표기합니다. AI 판정, KPI, 통계에는 반영하지 않습니다.
 - 3D 작업자 60명은 센서(장력, 피에조)가 연결된 계류삭의 볼라드 주변에 모입니다. 센서 계류삭이 없으면 전체 볼라드에 흩어집니다. 안벽이 약 5 km(선박 18척)로 늘어 전체에 흩어지면 83 m마다 1명꼴이라 보이지 않았기 때문입니다(2026-11-30 변경).
 - 마지막 프레임 수신 후 30분이 지나면 3D 계류삭 색상과 상단 배너의 장력 표시를 끕니다. 해당 계류삭은 기존 AI 판정 표시로 돌아갑니다.
+- 화면 표기는 모두 "복합센서"로 통일했습니다(카드 제목, 경고·끊김 배너, 상태 이름 "복합센서 경고", 사이드바, 볼라드 상세, 계류삭 폼, 역치 모듈). 2026-12-01 변경입니다.
 - 관제 화면의 센서값 카드("복합센서 임계값 경고")는 항상 표시합니다. 수신이 끊기면 마지막 값을 회색으로 두고 "통신 끊김"을 표시하며, 받은 데이터가 없으면 센서 1, 2를 "수신 대기"로 표시합니다(2026-12-01 변경).
 - `/demo` 시연 모드에는 장력 패널을 표시하지 않습니다.
 
