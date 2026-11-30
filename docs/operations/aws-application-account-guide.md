@@ -194,6 +194,8 @@ WebSocket 메시지 타입 계약: [`ws-risk-message.v1.json`](../../packages/co
 
 ## 6. 운영 (재배포 · 로그 · 정리)
 
+`ResponseGuidanceFunction`의 `CodeUri`는 `../../../ml/agent-response-layer/lambda/response_guidance`로 Backend 저장소 밖을 가리킵니다. Backend 저장소만 복제해 `sam deploy`를 실행하면 이 Lambda 코드가 잘못 교체되어 경보 대응 가이드가 동작하지 않습니다. 배포는 `backend/`와 `ml/`이 같은 상위 폴더에 있는 작업 공간에서 실행하고, 변경 세트에 `ResponseGuidanceFunction`의 `Code` 변경이 있으면 실행하지 마십시오(2026-11-30 확인).
+
 ```bash
 # 재배포 (코드/템플릿 변경 후) — backend/infra/application-account 에서
 sam build && sam deploy --profile ae-sentinel-v2
@@ -238,6 +240,7 @@ aws ssm put-parameter --profile ae-sentinel-v2 --region ap-northeast-2 \
 - 2026-11-24 Job 6으로 웹 리디자인, 실사화 트윈, 해양 실측 패널을 배포했습니다. 같은 날 Job 7로 AES 로고, favicon, 메뉴 버튼 수정을 배포했습니다. 롤백 기준은 Job 5(리디자인 이전)와 Job 6입니다.
 - 2026-11-24 Job 8로 사이드바 계류삭 통합, 북항 재항 선박·관제일지·도선 기준 지표, AI 대화형 가이드, 선박 디테일, 그림자·AO를 배포했습니다. 롤백 기준은 Job 7입니다.
 - 2026-11-24 Job 9로 실데이터 선박 계류삭 연결, 메신저형 AI 대화(사고 과정 표시), 숫자 변동 애니메이션을 배포했습니다. 롤백 기준은 Job 8입니다.
+- 2026-11-30 저장소 main 정리 후 배포했습니다. Frontend main(`a915951`)을 새로 복제해 빌드한 결과로 Amplify Job 22를 배포했고, 운영 파일은 Job 21과 같습니다(롤백 기준 Job 21). SAM은 Backend main과 ML main을 함께 둔 작업 공간에서 확인해 "No changes to deploy"였습니다. 이때 운영 스택은 이미 main과 같았습니다.
 - 2026-11-30 `ae-sentinel-app-assistant` 메모리를 512 MB에서 1,769 MB로 올렸습니다. 함수 설정을 직접 변경했고 `template.yaml`에도 같은 값을 반영했습니다. 같은 날 Lambda 동시 실행 한도(기본 10) 상향을 1,000으로 요청했습니다(Service Quotas 요청 `a3816c0b5ce748a79e547a8ee391a66cdwGielzU`, 접수 시점 `PENDING`). 16:13 KST에 동시 실행 10에 도달해 장력 수집 21건, REST 4건이 스로틀링되었습니다.
 - 2026-11-30 팀원이 장력 임계값 실시간 설정 기능을 SAM 없이 배포했습니다. REST Lambda ZIP에 `services/tension_control.py`와 `/v1/settings/tension-thresholds`를 추가했습니다. REST 역할에 인라인 정책 `TensionThresholdPublish20261130`, 게이트웨이 IoT 정책에 새 버전을 추가했고, Amplify Job 17~19로 화면 모듈을 주입했습니다. 소스는 각 저장소의 `feat/live-tension-thresholds` 브랜치입니다. 같은 날 로컬 소스에 REST 코드와 `iot:Publish` 권한을 반영했고 Frontend main(`90b830c`)에 화면 모듈을 포함해 Amplify Job 21로 배포했습니다(롤백 기준 Job 20). 다음 SAM 배포 후에는 템플릿 권한과 중복되는 인라인 정책 `TensionThresholdPublish20261130`을 제거할 수 있습니다.
 - 2026-11-30 Amplify Job 20으로 로컬 소스 빌드를 다시 배포했습니다. Job 17~19는 저장소에 없는 `assets/tension-controls-v1.js`를 `index.html`에 직접 추가한 배포였고, Job 20에서 제거되었습니다. Frontend 저장소 main은 같은 소스(`e2e0c30`)로 갱신했습니다. 롤백 기준은 Job 19입니다.
