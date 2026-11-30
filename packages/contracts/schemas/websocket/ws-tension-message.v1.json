@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "WebSocketTensionMessageV1",
+  "description": "Backend -> dashboard. One message per mapped line for each accepted tension frame. Separate from ws-risk-message.v1: no riskLevel, no AI result.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["type", "version", "traceId", "sentAt", "data"],
+  "properties": {
+    "type": { "const": "tension.reading.received" },
+    "version": { "const": "1.0.0" },
+    "traceId": { "type": "string", "minLength": 1 },
+    "sentAt": { "type": "string", "format": "date-time" },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lineId", "tension"],
+      "properties": {
+        "lineId": { "type": "string", "minLength": 1 },
+        "tension": { "$ref": "#/$defs/tension" }
+      }
+    }
+  },
+  "$defs": {
+    "tension": {
+      "description": "Also stored as LineStatus.tension and returned by GET /v1/lines.",
+      "type": "object",
+      "required": ["channel", "deviceId", "transport", "link", "observedAt", "receivedAt"],
+      "properties": {
+        "channel": { "enum": [1, 2] },
+        "deviceId": { "type": "string" },
+        "transport": { "enum": ["HC06", "USB"] },
+        "link": { "enum": ["OK", "LOST"] },
+        "observedAt": { "type": "string", "format": "date-time" },
+        "receivedAt": { "type": "string", "format": "date-time" },
+        "state": { "type": "integer", "minimum": 0, "maximum": 6 },
+        "change": { "type": ["integer", "null"], "minimum": 0, "description": "null = no valid measurement" },
+        "onCount": { "type": "integer", "minimum": 0 },
+        "offCount": { "type": "integer", "minimum": 0 },
+        "deviceState": { "type": "integer", "minimum": 0, "maximum": 6 },
+        "armed": { "type": "boolean" },
+        "relay": { "type": "boolean" },
+        "seq": { "type": "integer", "minimum": 0 },
+        "uptimeMs": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

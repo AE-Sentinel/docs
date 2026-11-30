@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "tension.frame.v1",
+  "source": {
+    "deviceId": "factorypulse_gateway_01",
+    "transport": "HC06"
+  },
+  "link": "OK",
+  "observedAt": "2026-11-30T01:00:00.123Z",
+  "channels": [
+    {
+      "channel": 1,
+      "state": 4,
+      "change": 6200,
+      "onCount": 5000,
+      "offCount": 1000,
+      "lineId": "pml-D7AB2-01"
+    },
+    {
+      "channel": 2,
+      "state": 3,
+      "change": 120,
+      "onCount": 5000,
+      "offCount": 1000,
+      "lineId": "pml-D7AB2-02"
+    }
+  ],
+  "device": {
+    "seq": 128,
+    "uptimeMs": 64210,
+    "state": 4,
+    "armed": true,
+    "relay": true
+  }
+}

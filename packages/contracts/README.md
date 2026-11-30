@@ -27,6 +27,8 @@ canonical source of truth 는 `AWS-PBL-6/docs` 저장소다.
 - `schemas/ml/inference-request.v2.json` ← **현행** (윈도 집계 modelInput)
 - `schemas/ml/inference-response.v1.json`
 - `schemas/websocket/ws-risk-message.v1.json`
+- `schemas/iot/tension-frame.v1.json` ← **현행** (장력센서 2채널 임계값 프레임, 시연 예외로 `lineId` 포함)
+- `schemas/websocket/ws-tension-message.v1.json` ← **현행** (계류삭별 장력 상태, AI 판정과 분리)
 - `../../../ml/agent-response-layer/contracts/schemas/agent-request.v1.json`
 - `../../../ml/agent-response-layer/contracts/schemas/response-guidance.v1.json`
 

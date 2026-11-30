@@ -280,6 +280,7 @@ WebSocket 스키마:
 - `snapback.zone.updated`
 - `alert.sent`
 - `device.offline`
+- `tension.reading.received` — 장력센서 2채널 임계값 상태. 별도 스키마 [`ws-tension-message.v1.json`](../../packages/contracts/schemas/websocket/ws-tension-message.v1.json), `riskLevel` 없음
 
 ```json
 {

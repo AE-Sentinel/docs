@@ -1,0 +1,26 @@
+{
+  "type": "tension.reading.received",
+  "version": "1.0.0",
+  "traceId": "trc-7f3a0c2e",
+  "sentAt": "2026-11-30T01:00:00.412Z",
+  "data": {
+    "lineId": "pml-D7AB2-01",
+    "tension": {
+      "channel": 1,
+      "state": 4,
+      "change": 6200,
+      "onCount": 5000,
+      "offCount": 1000,
+      "deviceState": 4,
+      "armed": true,
+      "relay": true,
+      "seq": 128,
+      "uptimeMs": 64210,
+      "deviceId": "factorypulse_gateway_01",
+      "transport": "HC06",
+      "link": "OK",
+      "observedAt": "2026-11-30T01:00:00.123Z",
+      "receivedAt": "2026-11-30T01:00:00.412Z"
+    }
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TensionFrameV1",
+  "description": "Laptop gateway -> AWS IoT topic aesentinel/{clientId}/tension. Arduino AE2 load-cell frame for two channels. Values are ADC count changes from the zero point (not N). The alarm state is the Arduino threshold/hysteresis decision. Demo exception: channels carry lineId mapped by the gateway.",
+  "type": "object",
+  "required": ["schemaVersion", "source", "link", "observedAt", "channels"],
+  "properties": {
+    "schemaVersion": { "const": "tension.frame.v1" },
+    "source": {
+      "type": "object",
+      "required": ["deviceId", "transport"],
+      "properties": {
+        "deviceId": { "type": "string", "minLength": 1, "description": "MQTT clientId; must equal topic(2)" },
+        "transport": { "enum": ["HC06", "USB"] }
+      }
+    },
+    "link": { "enum": ["OK", "LOST"], "description": "LOST: no valid serial frame for --lost-after seconds" },
+    "observedAt": { "type": "string", "format": "date-time", "description": "Gateway receipt time, strictly increasing; backend orders and de-duplicates by it" },
+    "device": {
+      "type": "object",
+      "required": ["seq", "uptimeMs", "state", "armed", "relay"],
+      "properties": {
+        "seq": { "type": "integer", "minimum": 0, "description": "Resets on Arduino reboot" },
+        "uptimeMs": { "type": "integer", "minimum": 0 },
+        "state": { "$ref": "#/$defs/state" },
+        "armed": { "type": "boolean" },
+        "relay": { "type": "boolean", "description": "Relay output command, not lamp feedback" }
+      }
+    },
+    "channels": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["channel", "lineId"],
+        "properties": {
+          "channel": { "enum": [1, 2] },
+          "lineId": { "type": "string", "minLength": 1 },
+          "state": { "$ref": "#/$defs/state" },
+          "change": { "type": "integer", "minimum": -1, "description": "|filtered - baseline| ADC count; -1 = no valid measurement" },
+          "onCount": { "type": "integer", "minimum": 0 },
+          "offCount": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  },
+  "if": { "properties": { "link": { "const": "OK" } } },
+  "then": {
+    "required": ["device"],
+    "properties": {
+      "channels": { "items": { "required": ["channel", "lineId", "state", "change", "onCount", "offCount"] } }
+    }
+  },
+  "$defs": {
+    "state": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "description": "0 WAIT, 1 ZEROING, 2 DISARMED, 3 NORMAL, 4 ALARM, 5 FAULT, 6 LAMP TEST"
+    }
+  }
+}

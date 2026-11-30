@@ -104,9 +104,13 @@ flowchart LR
 |---|---|---|---|---|
 | IngestFunction | `ae-sentinel-app-ingest` | Lambda | IoT 이벤트 검증 → 추론 오케스트레이션 → 스냅백 → 알림 → 실시간 푸시 | App |
 | PiezoIngestFunction | `ae-sentinel-app-ingest-piezo` | Lambda | 피에조(진동수 전용) 리딩 → AE 특징량 변환(T∝f²) → 동일 추론 파이프라인 | App |
+| TensionIngestFunction | `ae-sentinel-app-ingest-tension` | Lambda | 장력센서 2채널 임계값 프레임 → 계류삭 `tension` 저장(조건부 쓰기) → WebSocket `tension.reading.received`. 추론, 이벤트, 알림 없음 | Edge↔App |
 | SensorPresenceFunction | `ae-sentinel-app-sensor-presence` | Lambda | IoT 연결/해제·30초 heartbeat 반영 + 120초 timeout 오프라인 처리 | Edge↔App |
+| PortMooringSyncFunction | `ae-sentinel-app-port-mooring-sync` | Lambda | Port-MIS 재항 화물선 자동 계류(선박·볼라드·센서 미연결 계류삭 생성), 출항 신고 반영, Port-MIS 저장본(`snapshot:port-calls`) 갱신 | App |
 | RestFunction | `ae-sentinel-app-rest` | Lambda | REST `/v1` 전체 라우터 | App |
-| WebSocketFunction | `ae-sentinel-app-ws` | Lambda | WebSocket `$connect`/`$disconnect` 연결 관리 | App |
+| WebSocketFunction | `ae-sentinel-app-ws` | Lambda | WebSocket `$connect`/`$disconnect` 연결 관리, `whoami` 경로에 연결 ID 응답 | App |
+| AssistantFunction | `ae-sentinel-app-assistant` | Lambda | AI 대응 가이드 답변(Claude Opus 4.6 global, 읽기 전용 도구, WebSocket 스트리밍) | App |
+| AnthropicSdkLayer | `ae-sentinel-app-anthropic-sdk` | Lambda Layer | Anthropic Python SDK. AssistantFunction에만 연결 | App |
 | RestApi | HTTP API `7vrzqs3ekb` | API Gateway (HTTP) | REST 엔드포인트 (`$default` 스테이지) | App |
 | WebSocketApi | WebSocket API `<ws-api-id>` | API Gateway (WS) | 실시간 푸시 (`prod` 스테이지) | App |
 | LinesTable | `ae-sentinel-app-lines` | DynamoDB | 계류삭 최신 상태 (PK `lineId`) | App |
@@ -114,12 +118,15 @@ flowchart LR
 | AlertsTable | `ae-sentinel-app-alerts` | DynamoDB | 알림 이력 (PK `alertId`) | App |
 | ConnectionsTable | `ae-sentinel-app-ws-connections` | DynamoDB | WebSocket 연결 ID (PK `connectionId`) | App |
 | VesselsTable | `ae-sentinel-app-vessels` | DynamoDB | 선박 정보 (PK `vesselId`, 위·경도 포함) | App |
+| AssistantTable | `ae-sentinel-app-assistant` | DynamoDB | AI 대화 감사 로그·이력(`pk`/`sk`, TTL 90일)과 사용자 잠금 | App |
 | DocsFunction | `ae-sentinel-app-docs` | Lambda | 공개 Swagger UI(`/docs`) + 스펙(`/openapi.yaml`) | App |
 | PreSignUpFunction | `ae-sentinel-app-presignup` | Lambda | Cognito 자체 가입 시 SSM 허용 이메일 목록 검사 | App |
 | AlertsTopic | `ae-sentinel-app-alerts` | SNS | 작업자 경보 발송 토픽 | App |
 | IngestFunctionIotFeature | `IngestFunctionIotFeature_*` | IoT TopicRule | `SELECT * FROM 'aesentinel/+/features'` → ingest 호출 | Edge↔App |
+| TensionIngestFunctionIotTension | `TensionIngestFunctionIotTension_*` | IoT TopicRule | `SELECT *, topic(2) AS topicSensorId FROM 'aesentinel/+/tension'` → 장력 Lambda 호출 | Edge↔App |
 | SensorPresenceFunctionIot* | `SensorPresenceFunctionIot*_*` | IoT TopicRule | lifecycle connected/disconnected + `aesentinel/+/heartbeat` → 상태 Lambda | Edge↔App |
 | SensorPresenceFunctionTimeoutSweep | EventBridge Rule | Schedule | 1분마다 heartbeat timeout 점검 | App |
+| PortMooringSyncFunctionEvery10Minutes | EventBridge Rule | Schedule | 10분마다 Port-MIS 재항 선박 자동 계류 | App |
 | *FunctionRole | `ae-sentinel-app-*Role-<rand>` | IAM Role | 각 Lambda 실행 역할(최소 권한) | App |
 | *Permission | `ae-sentinel-app-*Permission-<rand>` | Lambda Permission | IoT/API GW가 Lambda 호출 허용 | App |
 
@@ -224,6 +231,51 @@ aws ssm put-parameter --profile ae-sentinel-v2 --region ap-northeast-2 \
   --name /ae-sentinel/signup-allowed-emails --type String --overwrite \
   --value 'a@example.com,b@example.com'
 ```
+
+### 프론트엔드 수동 배포 (Amplify)
+
+- 앱 `d1cf48ghmi5y5c`의 `main` 브랜치는 저장소 연결 없이 zip 수동 배포를 사용합니다.
+- 2026-11-24 Job 6으로 웹 리디자인, 실사화 트윈, 해양 실측 패널을 배포했습니다. 같은 날 Job 7로 AES 로고, favicon, 메뉴 버튼 수정을 배포했습니다. 롤백 기준은 Job 5(리디자인 이전)와 Job 6입니다.
+- 2026-11-24 Job 8로 사이드바 계류삭 통합, 북항 재항 선박·관제일지·도선 기준 지표, AI 대화형 가이드, 선박 디테일, 그림자·AO를 배포했습니다. 롤백 기준은 Job 7입니다.
+- 2026-11-24 Job 9로 실데이터 선박 계류삭 연결, 메신저형 AI 대화(사고 과정 표시), 숫자 변동 애니메이션을 배포했습니다. 롤백 기준은 Job 8입니다.
+- 2026-11-30 `ae-sentinel-app-assistant` 메모리를 512 MB에서 1,769 MB로 올렸습니다. 함수 설정을 직접 변경했고 `template.yaml`에도 같은 값을 반영했습니다. 같은 날 Lambda 동시 실행 한도(기본 10) 상향을 1,000으로 요청했습니다(Service Quotas 요청 `a3816c0b5ce748a79e547a8ee391a66cdwGielzU`, 접수 시점 `PENDING`). 16:13 KST에 동시 실행 10에 도달해 장력 수집 21건, REST 4건이 스로틀링되었습니다.
+- 2026-11-30 팀원이 장력 임계값 실시간 설정 기능을 SAM 없이 배포했습니다. REST Lambda ZIP에 `services/tension_control.py`와 `/v1/settings/tension-thresholds`를 추가했습니다. REST 역할에 인라인 정책 `TensionThresholdPublish20261130`, 게이트웨이 IoT 정책에 새 버전을 추가했고, Amplify Job 17~19로 화면 모듈을 주입했습니다. 소스는 각 저장소의 `feat/live-tension-thresholds` 브랜치입니다. 같은 날 로컬 소스에 REST 코드와 `iot:Publish` 권한을 반영했고 Frontend main(`90b830c`)에 화면 모듈을 포함해 Amplify Job 21로 배포했습니다(롤백 기준 Job 20). 다음 SAM 배포 후에는 템플릿 권한과 중복되는 인라인 정책 `TensionThresholdPublish20261130`을 제거할 수 있습니다.
+- 2026-11-30 Amplify Job 20으로 로컬 소스 빌드를 다시 배포했습니다. Job 17~19는 저장소에 없는 `assets/tension-controls-v1.js`를 `index.html`에 직접 추가한 배포였고, Job 20에서 제거되었습니다. Frontend 저장소 main은 같은 소스(`e2e0c30`)로 갱신했습니다. 롤백 기준은 Job 19입니다.
+- 2026-11-29 SAM 재배포로 장력센서 수집 Lambda `ae-sentinel-app-ingest-tension`과 IoT Rule(`aesentinel/+/tension`)을 추가했습니다. 같은 날 두 번째 SAM 재배포로 장력 수신 계류삭을 Port-MIS 자동 삭제 대상에서 제외했습니다. Amplify Job 16으로 장력센서 화면 표시를 배포했고 롤백 기준은 Job 15입니다. 시연 선박 `vessel-tension-demo`와 계류삭 `TENSION-S1`, `TENSION-S2`를 생성했습니다. 상세는 [장력센서 2채널 실시간 연동 가이드](tension-sensor-live-guide.md)를 참고하십시오.
+- 2026-11-24 SAM 재배포로 계류삭 없는 재항 선박 자동 계류 규칙을 반영했습니다. 동기화 실행에서 관리 선박 6척이 자동 계류로 전환되었습니다. 같은 날 Amplify Job 15로 상단바 선박 선택 목록 스크롤·축소를 배포했습니다. 롤백 기준은 Job 14입니다.
+- 2026-11-24 Amplify Job 14로 트윈 볼라드 배치 수정(선박 우선 배치, 안벽 전체 30 m 고정 볼라드)을 배포했습니다. 롤백 기준은 Job 13입니다.
+- 2026-11-24 SAM 스택에 `PortMooringSyncFunction`(10분 주기)을 추가 배포했습니다. 첫 실행에서 재항 화물선 12척을 자동 계류했고 Port-MIS 저장본(16.9 KB)을 저장했습니다. 같은 날 Amplify Job 13으로 부두 구간·자동 계류 표시, 사이드바 고정, 로딩 안내, 컨테이너·바다 디테일을 배포했습니다. 롤백 기준은 Job 12입니다.
+- 2026-11-24 Job 12로 AI 대응 가이드의 추천 질문 숨김 수정(경보 요약 높이 제한)을 배포했습니다. 롤백 기준은 Job 11입니다.
+- 2026-11-24 Job 11로 대시보드 카드 배치(AI 대응 가이드 오른쪽 열, 트윈 아래 가로 3칸)와 로딩 스켈레톤을 배포했습니다. 롤백 기준은 Job 10입니다.
+- 2026-11-24 Job 10으로 볼라드 간격(선박 전장 기준), 입출항 탭과 선박 모달, 요약 카드, 사이드바 선택 선박 묶음을 배포했습니다. 롤백 기준은 Job 9입니다.
+- 2026-11-24 SPA 리다이렉트 예외에 `glb`, `hdr`, `html`을 추가했습니다. 적용 후 선박 GLB(`model/gltf-binary`), HDRI(`image/vnd.radiance`), `credits.html` 응답을 확인했습니다.
+- 3D 에셋(`.glb`, `.hdr`)과 에셋 출처 페이지(`.html`)가 SPA 리다이렉트 규칙에서 제외되어야 합니다. 제외되지 않으면 해당 파일 요청에 `index.html`이 응답되어 선박과 하늘이 표시되지 않습니다.
+
+```bash
+# frontend/ 에서 운영 .env로 빌드 후 zip 업로드
+npm run build && (cd dist && zip -qr ../dist.zip .)
+aws amplify create-deployment --profile ae-sentinel-v2 --region ap-northeast-2 \
+  --app-id d1cf48ghmi5y5c --branch-name main          # 출력의 jobId, zipUploadUrl 사용
+curl -T dist.zip "<zipUploadUrl>"
+aws amplify start-deployment --profile ae-sentinel-v2 --region ap-northeast-2 \
+  --app-id d1cf48ghmi5y5c --branch-name main --job-id <jobId>
+
+# SPA 리다이렉트 규칙: 정적 파일 확장자 예외에 glb, hdr, html 포함
+aws amplify update-app --profile ae-sentinel-v2 --region ap-northeast-2 --app-id d1cf48ghmi5y5c \
+  --custom-rules '[{"source":"</^[^.]+$|\\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json|webp|glb|hdr|html)$)([^.]+$)/>","target":"/index.html","status":"200"}]'
+```
+
+### AI 대응 가이드 (Claude on Bedrock)
+
+- `POST /v1/assistant/messages`가 질문을 접수해 `ae-sentinel-app-assistant`를 비동기 호출합니다. 답변은 WebSocket `assistant.*` 프레임으로 전송합니다.
+- 모델 호출에는 계정의 Anthropic 모델 약관 동의가 필요합니다. 2026-11-24 기준 미동의 상태(`agreementAvailability: NOT_AVAILABLE`)입니다.
+- 배포 절차, 권한, 감사 로그, 비용은 [AI 대응 가이드 대화](ai-assistant.md)가 기준입니다.
+
+### 공개 데이터 인증키 (공공데이터포털)
+
+- REST 함수 `ae-sentinel-app-rest`는 `GET /v1/port/marine`에서 국립해양조사원 API를 호출합니다. 인증키는 SSM SecureString `/ae-sentinel/data-go-kr-service-key`(Decoding 키)에서 읽습니다.
+- 함수 환경 변수는 `DATA_GO_KR_KEY_PARAM`(파라미터 이름)과 `KHOA_STATION`(기본 `DT_0005` 부산)입니다. 권한은 템플릿의 `SSMParameterReadPolicy`로 부여합니다.
+- 키가 없으면 해당 API만 503 `MARINE_UNAVAILABLE`을 반환하고 다른 API에는 영향이 없습니다. 등록 절차와 확인 방법은 [부산항 공개 데이터 연동](port-open-data.md)이 기준입니다.
 
 ---
 

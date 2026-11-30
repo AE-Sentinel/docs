@@ -763,6 +763,21 @@ components:
         sensorBoundAt: { type: string, format: date-time, nullable: true }
         bollardId: { type: string, nullable: true, description: "현재 안벽 연결 지점(볼라드당 최대 2개)" }
         vesselId: { type: string, nullable: true, description: "접안 세션 동안만 연결되는 선박(시간제; 없으면 항상 NORMAL)" }
+        tension:
+          type: object
+          nullable: true
+          description: "장력센서 임계값 프레임(ws-tension-message.v1의 data.tension과 동일). 값은 영점 대비 ADC count 변화량이며 AI riskLevel과 분리됨"
+          properties:
+            channel: { type: integer, enum: [1, 2] }
+            link: { type: string, enum: [OK, LOST] }
+            state: { type: integer, minimum: 0, maximum: 6, description: "0 대기, 1 영점, 2 경보 해제, 3 감시, 4 경고, 5 센서 오류, 6 경광등 테스트" }
+            change: { type: integer, nullable: true, description: "null은 유효 측정 없음" }
+            onCount: { type: integer }
+            offCount: { type: integer }
+            relay: { type: boolean, description: "릴레이 출력 명령" }
+            armed: { type: boolean }
+            observedAt: { type: string, format: date-time }
+            receivedAt: { type: string, format: date-time }
 
     GuidanceContent:
       type: object
