@@ -92,6 +92,8 @@ fan-out 한다.
 - 경보 이메일은 SNS 토픽 `ae-sentinel-app-alerts`의 이메일 구독자에게 발송됩니다. 관리 메뉴 "이메일 수신자"(`/email-recipients`)에서 구독을 조회, 추가, 삭제합니다.
 - API는 `GET/POST /v1/email-recipients`, `DELETE /v1/email-recipients/{subscriptionId}`입니다. REST Lambda에 `sns:ListSubscriptionsByTopic`, `sns:Subscribe`, `sns:Unsubscribe` 권한이 있습니다.
 - 추가하면 SNS가 확인 메일을 보냅니다. 수신자가 확인 링크를 누르기 전에는 "확인 대기"이며 삭제할 수 없고, 3일 뒤 자동 만료됩니다.
+- 복합(장력)센서 경고가 시작되면 같은 이메일 구독자와 SMS 수신자에게도 1회 발송합니다(계류삭별 5분 재발송 제한). 규칙은 [장력센서 2채널 실시간 연동 가이드](tension-sensor-live-guide.md)의 "경고 발송"이 기준입니다.
+- SMS 수신자 추가 폼의 사이트 기본값은 비어 있음(전체)입니다. 2026-11-30까지는 `yard-a`가 기본값이라, 사이트가 `busan`인 운영 계류삭 경보와 맞지 않아 SMS가 발송되지 않았습니다.
 - SAM 파라미터 `AlertEmail`로 만든 구독도 목록에 나타납니다. 웹에서 삭제한 뒤 SAM을 다시 배포해도 CloudFormation은 이 구독을 다시 만들지 않습니다.
 
 ### 3.1 현재 구현

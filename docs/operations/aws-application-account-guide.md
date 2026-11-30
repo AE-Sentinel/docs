@@ -240,6 +240,7 @@ aws ssm put-parameter --profile ae-sentinel-v2 --region ap-northeast-2 \
 - 2026-11-24 Job 6으로 웹 리디자인, 실사화 트윈, 해양 실측 패널을 배포했습니다. 같은 날 Job 7로 AES 로고, favicon, 메뉴 버튼 수정을 배포했습니다. 롤백 기준은 Job 5(리디자인 이전)와 Job 6입니다.
 - 2026-11-24 Job 8로 사이드바 계류삭 통합, 북항 재항 선박·관제일지·도선 기준 지표, AI 대화형 가이드, 선박 디테일, 그림자·AO를 배포했습니다. 롤백 기준은 Job 7입니다.
 - 2026-11-24 Job 9로 실데이터 선박 계류삭 연결, 메신저형 AI 대화(사고 과정 표시), 숫자 변동 애니메이션을 배포했습니다. 롤백 기준은 Job 8입니다.
+- 2026-11-30 복합(장력)센서 경고 시작 시 이메일과 SMS 1회 발송(장력 Lambda에 SNS 발행, 경보·SMS 수신자 테이블 권한, 제한 시간 30초), 역치 실시간 설정 환경 설정 탭 이동(`tension-controls-v2.js`), 카드 용어 "복합센서 임계값 경고", AI 대응 가이드 열 확대를 배포했습니다.
 - 2026-11-30 경보 이메일 수신자 웹 설정(`/v1/email-recipients`, REST에 SNS 구독 조회, 추가, 삭제 권한), 장력센서-계류삭 웹 연결(`/v1/settings/tension-binding`, 장력 Lambda에 설정 테이블 읽기 권한), 장력 경고 위험 반경 표시, 작업자 센서 계류삭 집중 배치를 배포했습니다.
 - 2026-11-30 저장소 main 정리 후 배포했습니다. Frontend main(`a915951`)을 새로 복제해 빌드한 결과로 Amplify Job 22를 배포했고, 운영 파일은 Job 21과 같습니다(롤백 기준 Job 21). SAM은 Backend main과 ML main을 함께 둔 작업 공간에서 확인해 "No changes to deploy"였습니다. 이때 운영 스택은 이미 main과 같았습니다.
 - 2026-11-30 `ae-sentinel-app-assistant` 메모리를 512 MB에서 1,769 MB로 올렸습니다. 함수 설정을 직접 변경했고 `template.yaml`에도 같은 값을 반영했습니다. 같은 날 Lambda 동시 실행 한도(기본 10) 상향을 1,000으로 요청했습니다(Service Quotas 요청 `a3816c0b5ce748a79e547a8ee391a66cdwGielzU`, 접수 시점 `PENDING`). 16:13 KST에 동시 실행 10에 도달해 장력 수집 21건, REST 4건이 스로틀링되었습니다.
